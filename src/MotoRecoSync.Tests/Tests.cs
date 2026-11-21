@@ -69,7 +69,7 @@ public static class Fx
 
     public static Syncer NewSyncer(FakeServer s, string dir, Func<string?>? token = null, Action<string>? log = null)
     {
-        var api = new ApiClient(s.BaseUri, token ?? (() => s.Token)) { RetryDelays = new[] { TimeSpan.FromMilliseconds(5), TimeSpan.FromMilliseconds(5) } };
+        var api = new ApiClient(s.BaseUri, token ?? (() => s.Token)) { RetryDelays = new[] { TimeSpan.FromMilliseconds(5), TimeSpan.FromMilliseconds(5) }, MinInterval = TimeSpan.Zero, WaitScale = 0.001 };
         return new Syncer(api, dir, log);
     }
 
@@ -698,6 +698,68 @@ public class SyncTests
         Assert.True(res.Ok);
         Assert.Equal(105, res.DatWritten + res.DatSame);
         Assert.Equal(105, SyncState.Load(dir.Path).RidesAfter);
+    }
+}
+
+public class RateLimitTests
+{
+    [Fact]
+    public async Task A_429_waits_and_the_same_request_is_made_again_without_counting_as_a_failure()
+    {
+        using var s = await Fx.LoggedIn(x => x.Rides.Add(Fx.Small(1)));
+        s.FailNextWith = 429;
+        s.FailCount = 3; // more than the 2 retries of other errors
+        s.FailPathContains = "/can/";
+        s.RetryAfter = "7";
+        using var dir = new TempDir();
+        var res = await Fx.NewSyncer(s, dir.Path).RunAsync(null, CancellationToken.None);
+        Assert.True(res.Ok);
+        Assert.Equal(1, res.DatWritten);
+        Assert.Equal(4, s.Requests.Count(r => r.Contains("/can/"))); // 3 refused, 1 served
+    }
+
+    [Fact]
+    public async Task Without_Retry_After_the_wait_is_2_4_8_and_never_over_60()
+    {
+        using var s = await Fx.LoggedIn(x => x.Rides.Add(Fx.Small(1)));
+        s.FailNextWith = 429;
+        s.FailCount = 2;
+        s.FailPathContains = "/v1/sync";
+        var api = new ApiClient(s.BaseUri, () => s.Token) { MinInterval = TimeSpan.Zero, WaitScale = 0.5 }; // 2 s -> 1 s, 4 s -> 2 s
+        var t = DateTime.UtcNow;
+        await api.GetRidesAsync(0, CancellationToken.None);
+        Assert.InRange((DateTime.UtcNow - t).TotalSeconds, 2.9, 6);
+    }
+
+    [Fact]
+    public async Task Again_and_again_429_stops_the_whole_sync_and_keeps_what_was_done()
+    {
+        using var s = await Fx.LoggedIn(x => { x.Rides.Add(Fx.Small(1)); x.Rides.Add(Fx.Small(2, log: "20261109_111500")); });
+        using var dir = new TempDir();
+        s.FailNextWith = 429;
+        s.FailCount = 0;
+        // after the first ride is written, every chunk request gets 429
+        var syncer = Fx.NewSyncer(s, dir.Path, log: m => { if (m.StartsWith("wrote")) { s.FailCount = 1000; s.FailPathContains = "/can/"; } });
+        await Assert.ThrowsAsync<RateLimitedException>(() => syncer.RunAsync(null, CancellationToken.None));
+        var st = SyncState.Load(dir.Path);
+        Assert.Single(st.Rides);
+        Assert.Equal(1, st.RidesAfter);
+        s.FailCount = 0;
+        var res = await Fx.NewSyncer(s, dir.Path).RunAsync(null, CancellationToken.None);
+        Assert.True(res.Ok);
+        Assert.Equal(1, res.DatWritten);
+        Assert.Equal(2, SyncState.Load(dir.Path).Rides.Count);
+    }
+
+    [Fact]
+    public async Task Requests_are_spaced_so_thousands_of_rides_stay_under_300_a_minute()
+    {
+        using var s = await Fx.LoggedIn();
+        var api = new ApiClient(s.BaseUri, () => s.Token); // the default spacing
+        Assert.True(api.MinInterval >= TimeSpan.FromMilliseconds(200)); // at most 300 a minute
+        var t = DateTime.UtcNow;
+        for (int i = 0; i < 5; i++) await api.GetRidesAsync(0, CancellationToken.None);
+        Assert.True((DateTime.UtcNow - t).TotalMilliseconds >= 4 * 240);
     }
 }
 

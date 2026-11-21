@@ -126,7 +126,7 @@ public sealed partial class Syncer
                         (same, got) = await FetchRideAsync(state, r, ct, n => { bytesDone += n; Report($"{r.DeviceName ?? r.ChipId}  {r.LogName}"); }).ConfigureAwait(false);
                         if (same) datS++; else datW++;
                     }
-                    catch (Exception e) when (e is not OperationCanceledException && e is not AuthExpiredException)
+                    catch (Exception e) when (e is not OperationCanceledException && e is not AuthExpiredException && e is not RateLimitedException)
                     {
                         hold = true;
                         failed.Add($"{r.Ride}: {e.Message}");
@@ -147,7 +147,7 @@ public sealed partial class Syncer
                         bool same = await FetchPackageAsync(state, p, ct, n => { bytesDone += n; Report($"スマホの走行  {p.RideId[..8]}"); }).ConfigureAwait(false);
                         if (same) pkgS++; else pkgW++;
                     }
-                    catch (Exception e) when (e is not OperationCanceledException && e is not AuthExpiredException)
+                    catch (Exception e) when (e is not OperationCanceledException && e is not AuthExpiredException && e is not RateLimitedException)
                     {
                         hold = true;
                         failed.Add($"{p.RideId}: {e.Message}");

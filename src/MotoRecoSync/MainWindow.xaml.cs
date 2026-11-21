@@ -268,6 +268,7 @@ public partial class MainWindow : Window
 
     private static string Describe(Exception ex) => ex switch
     {
+        RateLimitedException => "サーバーが混み合っています。1 分ほど待ってから、もう一度「今すぐ同期」を押してください（取り込み済みのものは残り、続きから取り込みます）。",
         ApiException { Status: 0 } => "サーバーに接続できませんでした。インターネットの接続を確かめてください。",
         HttpRequestException => "サーバーに接続できませんでした。インターネットの接続を確かめてください。",
         UnauthorizedAccessException => "保存先のフォルダーに書き込めません。別のフォルダーを選んでください。\n" + ex.Message,

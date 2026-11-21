@@ -37,6 +37,7 @@ public sealed class FakeServer : IDisposable
     public ConcurrentQueue<string> Requests { get; } = new();
     public int FailNextWith { get; set; }
     public int FailCount { get; set; }
+    public string? RetryAfter { get; set; }
     public string FailPathContains { get; set; } = "";
     public string? LastLabel { get; private set; }
 
@@ -141,7 +142,8 @@ public sealed class FakeServer : IDisposable
             if (FailCount > 0 && path.Contains(FailPathContains))
             {
                 FailCount--;
-                Json(res, FailNextWith, new { error = "injected" });
+                if (RetryAfter is not null) Send(res, FailNextWith, Encoding.UTF8.GetBytes("{\"error\":\"injected\"}"), "application/json", ("Retry-After", RetryAfter));
+                else Json(res, FailNextWith, new { error = "injected" });
                 return;
             }
             var qs = System.Web.HttpUtility.ParseQueryString(req.Url.Query);
