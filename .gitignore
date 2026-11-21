@@ -4,3 +4,4 @@ obj/
 *.user
 publish/
 .test-tmp/
+.test-tmp*
