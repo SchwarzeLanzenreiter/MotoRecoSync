@@ -1,0 +1,14 @@
+{
+  "small": {
+    "records": 5000,
+    "chunks": 1,
+    "crc32": "7EA1DB3F",
+    "sha256": "787ad5d57e924624f7ff6b268dd339b57acd9b680299d448108ae23674b51d54"
+  },
+  "two": {
+    "records": 300037,
+    "chunks": 2,
+    "crc32": "0E4058D2",
+    "sha256": "d2e9ef854d172579be5f74e1852a6573cd6715ca96fa03f2d9096b5af5642f3c"
+  }
+}

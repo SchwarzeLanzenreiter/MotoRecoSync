@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/MotoRecoSync.Core/MotoRecoSync.Core.csproj" />
+  <Project Path="src/MotoRecoSync/MotoRecoSync.csproj" />
+  <Project Path="src/MotoRecoSync.Tests/MotoRecoSync.Tests.csproj" />
+</Solution>
