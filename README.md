@@ -9,7 +9,7 @@ MotoReco ロガー（MotoRecoPico）で記録して motoreco.jp に送った**�
 
 ## 入れ方
 
-1. [Releases](https://github.com/SchwarzeLanzenreiter/MotoRecoSync/releases) から、いちばん新しい `MotoRecoSync-…-win-x64.zip` をダウンロードします。（準備中。最初の版はまだ公開していません）
+1. [Releases](https://github.com/SchwarzeLanzenreiter/MotoRecoSync/releases) から、いちばん新しい `MotoRecoSync-…-win-x64.zip` をダウンロードします。
 2. zip を右クリック →「すべて展開」で、好きな場所（例：`C:\Users\あなた\MotoRecoSync`）に展開します。
 3. 展開した中の `MotoRecoSync.exe` をダブルクリックして起動します。
 
